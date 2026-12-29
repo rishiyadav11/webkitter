@@ -6,8 +6,8 @@ const Footer = () => {
     <section className="max-w-7xl mx-auto border-t px-4">
       <div className="flex justify-center py-8">
         <p className="text-primary tracking-tight ">
-          Crafted with ❤️ by{" "}
-          <Link target="_blank" href={"https://rishiyadav.me"} className="font-bold text-blue-500 hover:underline">
+          Testnet only. Built by{" "}
+          <Link target="_blank" href={"https://rishiyadav.space"} className="font-bold text-blue-500 hover:underline">
             Rishi Yadav
           </Link>
         </p>

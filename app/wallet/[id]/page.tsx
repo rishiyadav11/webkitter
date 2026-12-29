@@ -12,16 +12,22 @@ import {
   LAMPORTS_PER_SOL,
   Transaction,
   SystemProgram,
-  Keypair,
   sendAndConfirmTransaction,
 } from "@solana/web3.js";
+import { isSolana, solanaKeypair, type Wallet } from "@/lib/wallet";
+
+const SOLANA_RPC = "https://api.devnet.solana.com";
+const SEPOLIA_RPC =
+  process.env.NEXT_PUBLIC_SEPOLIA_RPC_URL ||
+  "https://ethereum-sepolia-rpc.publicnode.com";
+const SEPOLIA_FAUCETS = "https://ethereum.org/en/developers/docs/networks/#sepolia";
 
 export default function WalletPage() {
   const params = useParams();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
   const index = parseInt(id, 10);
 
-  const [wallet, setWallet] = useState<any>(null);
+  const [wallet, setWallet] = useState<Wallet | null>(null);
   const [balance, setBalance] = useState<string>("0");
   const [sendAddress, setSendAddress] = useState("");
   const [amount, setAmount] = useState("");
@@ -40,16 +46,14 @@ export default function WalletPage() {
     if (!wallet) return;
 
     try {
-      if (wallet.path.includes("501")) {
+      if (isSolana(wallet)) {
         // Solana Devnet
-        const connection = new Connection("https://api.devnet.solana.com");
+        const connection = new Connection(SOLANA_RPC, "confirmed");
         const bal = await connection.getBalance(new PublicKey(wallet.publicKey));
         setBalance((bal / LAMPORTS_PER_SOL).toFixed(4) + " SOL");
-      } else if (wallet.path.includes("60")) {
+      } else {
         // Ethereum Sepolia
-        const provider = new ethers.JsonRpcProvider(
-          `https://eth-sepolia.g.alchemy.com/v2/${process.env.NEXT_PUBLIC_ALCHEMY_KEY}`
-        );
+        const provider = new ethers.JsonRpcProvider(SEPOLIA_RPC);
         const bal = await provider.getBalance(wallet.publicKey);
         setBalance(ethers.formatEther(bal) + " ETH");
       }
@@ -65,32 +69,31 @@ export default function WalletPage() {
   // Send transaction
   const handleSend = async () => {
     if (!wallet) return;
-    if (!sendAddress || !amount) {
-      toast.error("Enter recipient and amount");
+    if (!sendAddress || !(Number(amount) > 0)) {
+      toast.error("Enter a recipient and an amount above zero");
       return;
     }
 
     try {
-      if (wallet.path.includes("60")) {
+      if (!isSolana(wallet)) {
         // Ethereum Sepolia
-        const provider = new ethers.JsonRpcProvider(
-          `https://eth-sepolia.g.alchemy.com/v2/${process.env.NEXT_PUBLIC_ALCHEMY_KEY}`
-        );
+        const provider = new ethers.JsonRpcProvider(SEPOLIA_RPC);
         const signer = new ethers.Wallet(wallet.privateKey, provider);
         const tx = await signer.sendTransaction({
           to: sendAddress,
           value: ethers.parseEther(amount),
         });
-        toast.success("ETH Tx sent: " + tx.hash);
-      } else if (wallet.path.includes("501")) {
+        toast.success("Transaction sent: " + tx.hash);
+        await tx.wait();
+      } else {
         // Solana Devnet
-        const connection = new Connection("https://api.devnet.solana.com");
-        const fromKeypair = Keypair.fromSecretKey(Uint8Array.from(wallet.privateKey));
+        const connection = new Connection(SOLANA_RPC, "confirmed");
+        const fromKeypair = solanaKeypair(wallet);
         const transaction = new Transaction().add(
           SystemProgram.transfer({
             fromPubkey: fromKeypair.publicKey,
             toPubkey: new PublicKey(sendAddress),
-            lamports: Number(amount) * LAMPORTS_PER_SOL,
+            lamports: Math.round(Number(amount) * LAMPORTS_PER_SOL),
           })
         );
         await sendAndConfirmTransaction(connection, transaction, [fromKeypair]);
@@ -102,38 +105,24 @@ export default function WalletPage() {
     }
   };
 
-  // Get Testnet Funds
+  // Solana devnet has a public airdrop. Sepolia needs a third-party faucet.
   const handleGetTestnet = async () => {
     if (!wallet) return;
+    if (!isSolana(wallet)) {
+      window.open(SEPOLIA_FAUCETS, "_blank", "noopener");
+      return;
+    }
 
     try {
-      if (wallet.path.includes("501")) {
-        // Solana Devnet
-        const connection = new Connection("https://api.devnet.solana.com");
-        const signature = await connection.requestAirdrop(
-          new PublicKey(wallet.publicKey),
-          LAMPORTS_PER_SOL
-        );
-        await connection.confirmTransaction(signature);
-        toast.success("1 SOL airdropped!");
-        fetchBalance();
-      } else if (wallet.path.includes("60")) {
-        // Ethereum Sepolia from funded wallet
-        const provider = new ethers.JsonRpcProvider(
-          `https://eth-sepolia.g.alchemy.com/v2/${process.env.NEXT_PUBLIC_ALCHEMY_KEY}`
-        );
-        const fundedWallet = new ethers.Wallet(
-          process.env.NEXT_PUBLIC_FUNDED_SEPOLIA_PRIVATE_KEY as string,
-          provider
-        );
-        const tx = await fundedWallet.sendTransaction({
-          to: wallet.publicKey,
-          value: ethers.parseEther("1.0"),
-        });
-        await tx.wait();
-        toast.success("1 ETH sent from funded wallet!");
-        fetchBalance();
-      }
+      const connection = new Connection(SOLANA_RPC, "confirmed");
+      const signature = await connection.requestAirdrop(
+        new PublicKey(wallet.publicKey),
+        LAMPORTS_PER_SOL
+      );
+      const latest = await connection.getLatestBlockhash();
+      await connection.confirmTransaction({ signature, ...latest });
+      toast.success("1 devnet SOL received");
+      fetchBalance();
     } catch (err: any) {
       toast.error("Failed to get testnet funds: " + err.message);
     }
