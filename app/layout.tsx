@@ -8,8 +8,8 @@ import Footer from "@/components/Footer";
 const manrope = Manrope({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Webkitter - Your Personal Web3 Wallet",
-  description: "A secure and modern Web3 wallet to generate, import, and manage crypto wallets with ease.",
+  title: "Webkitter: a testnet wallet for Solana and Ethereum",
+  description: "Generate and import Solana and Ethereum wallets in the browser. Testnet only.",
   icons: [
     {
       rel: "icon",
@@ -18,16 +18,16 @@ export const metadata: Metadata = {
     },
   ],
   openGraph: {
-    title: "Webkitter - Your Personal Web3 Wallet",
-    description: "Generate, import, and manage crypto wallets with security and simplicity.",
-    url: "https://webkitter.vercel.app", // replace with your deployed URL
+    title: "Webkitter: a testnet wallet for Solana and Ethereum",
+    description: "Generate and import Solana and Ethereum wallets in the browser. Testnet only.",
+    url: "https://webkitter.vercel.app",
     siteName: "Webkitter",
     images: [
       {
         url: "/ogg.png", 
         width: 1200,
         height: 630,
-        alt: "Webkitter - Your Personal Web3 Wallet",
+        alt: "Webkitter: a testnet wallet for Solana and Ethereum",
       },
     ],
     locale: "en_US",
@@ -35,8 +35,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Webkitter - Your Personal Web3 Wallet",
-    description: "Generate, import, and manage crypto wallets with security and simplicity.",
+    title: "Webkitter: a testnet wallet for Solana and Ethereum",
+    description: "Generate and import Solana and Ethereum wallets in the browser. Testnet only.",
     images: ["/ogg.png"], 
   },
 };
